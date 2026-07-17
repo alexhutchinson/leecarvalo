@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lee Carvallo's Putting Challenge</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black:      #000000;
+      --green-hi:   #00ff41;
+      --green-mid:  #00bb30;
+      --green-dark: #004400;
+      --yellow:     #ffff00;
+      --gold:       #ffd700;
+      --white:      #ffffff;
+      --grey:       #666666;
+      --red-dark:   #aa2222;
+      --btn-in-bg:  #003300;
+      --btn-in-fg:  #00ff41;
+      --btn-out-bg: #1a0000;
+      --btn-out-fg: #cc3333;
+      --font: 'Press Start 2P', monospace;
+    }
+
+    html, body {
+      height: 100%; width: 100%;
+      overflow: hidden;
+      background: var(--black);
+      color: var(--green-hi);
+      font-family: var(--font);
+      font-size: 8px;
+      line-height: 1.8;
+      -webkit-font-smoothing: none;
+      image-rendering: pixelated;
+      cursor: default;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .app-container {
+      display: flex; flex-direction: column;
+      height: 100dvh; width: 100%;
+      max-width: 480px; margin: 0 auto;
+      overflow: hidden; position: relative;
+      background: var(--black);
+    }
+
+    /* ── BOOT ── */
+    .boot-screen {
+      display: flex; flex-direction: column;
+      justify-content: center; align-items: flex-start;
+      width: 100%; height: 100%;
+      padding: 24px 20px; background: var(--black); overflow: hidden;
+    }
+    .boot-lines { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+    .boot-line  { font-size: 9px; color: var(--green-hi); line-height: 1.9; animation: fadeInLine 0.15s ease-in both; word-break: break-word; }
+    .boot-line.beep { color: var(--yellow); }
+    @keyframes fadeInLine { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } }
+
+    /* ── TOP BAR ── */
+    .top-bar {
+      flex-shrink: 0; background: var(--black);
+      border-bottom: 3px solid var(--green-mid);
+      padding: 8px 10px 6px;
+      display: flex; flex-direction: column; gap: 5px; position: relative;
+    }
+    .game-title { font-size: 7px; color: var(--green-hi); text-align: center; letter-spacing: 0.5px; line-height: 1.5; }
+    .top-bar-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .hole-badge { font-size: 8px; color: var(--yellow); background: var(--green-dark); border: 2px solid var(--green-mid); padding: 3px 6px; white-space: nowrap; }
+    .type-badge { font-size: 7px; padding: 3px 6px; border: 2px solid var(--green-mid); white-space: nowrap; }
+    .type-badge.line { color: var(--green-hi); background: #001a00; }
+    .type-badge.pace { color: var(--gold);     background: #1a1400; }
+    .score-display  { font-size: 8px; color: var(--green-hi); white-space: nowrap; }
+    .score-number   { color: var(--yellow); }
+    .help-btn {
+      position: absolute; top: 8px; right: 8px;
+      width: 20px; height: 20px;
+      background: var(--black); border: 2px solid var(--green-mid);
+      color: var(--green-hi); font-family: var(--font); font-size: 8px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; z-index: 10;
+    }
+
+    /* ── MIDDLE ── */
+    .middle-section {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: space-evenly;
+      padding: 8px 12px; gap: 6px; overflow: hidden; min-height: 0;
+    }
+    .hole-info-panel {
+      width: 100%; border: 3px solid var(--green-mid);
+      background: var(--green-dark); padding: 8px 10px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .info-row { display: flex; justify-content: space-between; align-items: center; font-size: 8px; line-height: 1.6; }
+    .info-label { color: var(--green-mid); }
+    .info-value { color: var(--white); }
+    .info-value.highlight { color: var(--yellow); }
+    .green-canvas-wrap { width: 100%; display: flex; justify-content: center; }
+    .putting-green-canvas { image-rendering: pixelated; display: block; }
+    .sprite-area { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .sprite-container { position: relative; display: inline-block; }
+    .sprite-svg { image-rendering: pixelated; display: block; }
+    @keyframes idleSway    { 0%,100% { transform: translateX(0) rotate(0deg); } 25% { transform: translateX(1px) rotate(0.5deg); } 75% { transform: translateX(-1px) rotate(-0.5deg); } }
+    @keyframes nodReaction { 0% { transform: translateY(0); } 20% { transform: translateY(-4px); } 40% { transform: translateY(2px); } 60% { transform: translateY(-2px); } 80% { transform: translateY(1px); } 100% { transform: translateY(0); } }
+    @keyframes shrugReaction { 0%,100% { transform: rotate(0deg); } 30% { transform: rotate(-3deg) translateX(-2px); } 60% { transform: rotate(3deg) translateX(2px); } }
+    .sprite-idle { animation: idleSway 3.2s ease-in-out infinite; }
+    .sprite-in   { animation: nodReaction 0.5s ease-in-out both; }
+    .sprite-out  { animation: shrugReaction 0.6s ease-in-out both; }
+    .sprite-glow-in { filter: drop-shadow(0 0 6px #00ff41) drop-shadow(0 0 3px #00ff41); }
+    .sprite-name { font-size: 6px; color: var(--green-mid); letter-spacing: 1px; text-align: center; }
+    .streak-bar  { font-size: 7px; color: var(--gold); text-align: center; letter-spacing: 1px; }
+
+    /* ── BUTTONS ── */
+    .buttons-section { flex-shrink: 0; display: flex; width: 100%; border-top: 3px solid var(--green-mid); }
+    .shot-btn {
+      flex: 1; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 4px;
+      height: 88px; font-family: var(--font); font-size: 14px;
+      cursor: pointer; border: none; outline: none; transition: filter 0.05s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .shot-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-in  { background: var(--btn-in-bg);  color: var(--btn-in-fg);  border-right: 3px solid var(--green-mid); }
+    .btn-out { background: var(--btn-out-bg); color: var(--btn-out-fg); }
+    .btn-in:not(:disabled):active  { filter: brightness(1.6); }
+    .btn-out:not(:disabled):active { filter: brightness(1.6); }
+    .btn-in:not(:disabled):hover   { background: #004400; }
+    .btn-out:not(:disabled):hover  { background: #2a0000; }
+    .btn-label { font-size: 10px; letter-spacing: 2px; }
+    .btn-hint  { font-size: 6px; opacity: 0.55; letter-spacing: 1px; }
+
+    /* ── RESULT FLASH ── */
+    .result-overlay {
+      position: absolute; inset: 0; z-index: 50;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 14px; padding: 24px;
+      animation: resultFadeIn 0.12s ease-out both;
+    }
+    .result-overlay.result-in  { background: rgba(0,20,0,0.97); }
+    .result-overlay.result-out { background: rgba(20,0,0,0.97); }
+    @keyframes resultFadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .result-points { font-size: 40px; line-height: 1.2; text-align: center; animation: pointsBounce 0.3s ease-out both; }
+    @keyframes pointsBounce { 0% { transform: scale(0.5); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+    .result-points.result-in  { color: var(--green-hi); }
+    .result-points.result-out { color: var(--red-dark); }
+    .result-zero { color: var(--grey) !important; }
+    .result-coach { font-size: 9px; color: var(--white); text-align: center; line-height: 2; max-width: 280px; }
+    .result-streak-bonus { font-size: 10px; color: var(--yellow); text-align: center; line-height: 1.8; border: 2px solid var(--yellow); padding: 6px 12px; }
+    .result-hole-total { font-size: 8px; color: var(--gold); text-align: center; }
+
+    /* ── END SCREEN ── */
+    .end-screen {
+      display: flex; flex-direction: column;
+      height: 100%; width: 100%;
+      background: var(--black); overflow-y: auto;
+      padding: 16px 14px; gap: 14px;
+    }
+    .end-title { font-size: 8px; color: var(--green-hi); text-align: center; letter-spacing: 1px; border-bottom: 3px solid var(--green-mid); padding-bottom: 10px; }
+    .final-score-box { border: 3px solid var(--yellow); background: var(--green-dark); padding: 12px; text-align: center; display: flex; flex-direction: column; gap: 6px; }
+    .final-score-label  { font-size: 7px; color: var(--green-mid); }
+    .final-score-number { font-size: 32px; color: var(--yellow); line-height: 1.2; }
+    .final-score-unit   { font-size: 8px; color: var(--gold); }
+    .final-message      { font-size: 8px; color: var(--green-hi); text-align: center; line-height: 2; padding: 8px 0; }
+    .name-entry-section { display: flex; flex-direction: column; gap: 8px; }
+    .name-entry-label   { font-size: 7px; color: var(--green-mid); }
+    .name-input-wrap    { display: flex; border: 3px solid var(--green-mid); }
+    .name-input {
+      flex: 1; background: var(--black); color: var(--green-hi);
+      font-family: var(--font); font-size: 11px;
+      border: none; outline: none; padding: 8px 10px;
+      text-transform: uppercase; letter-spacing: 2px; caret-color: var(--green-hi);
+    }
+    .name-input::placeholder { color: var(--grey); font-size: 8px; }
+    .submit-btn {
+      background: var(--green-dark); color: var(--green-hi);
+      font-family: var(--font); font-size: 8px;
+      border: none; border-left: 3px solid var(--green-mid);
+      padding: 8px 12px; cursor: pointer; white-space: nowrap;
+    }
+    .submit-btn:hover  { background: #005500; }
+    .submit-btn:active { filter: brightness(1.5); }
+    .new-game-btn {
+      width: 100%; background: var(--black); color: var(--green-hi);
+      font-family: var(--font); font-size: 9px;
+      border: 3px solid var(--green-mid); padding: 14px;
+      cursor: pointer; letter-spacing: 1px; text-align: center; margin-top: 4px;
+    }
+    .new-game-btn:hover  { background: var(--green-dark); }
+    .new-game-btn:active { filter: brightness(1.4); }
+
+    /* ── LEADERBOARD ── */
+    .leaderboard-wrap  { display: flex; flex-direction: column; gap: 8px; }
+    .leaderboard-title { font-size: 9px; color: var(--yellow); text-align: center; letter-spacing: 2px; padding: 6px 0; border-top: 2px solid var(--yellow); border-bottom: 2px solid var(--yellow); }
+    .leaderboard-table { width: 100%; border-collapse: collapse; }
+    .leaderboard-table thead tr { border-bottom: 2px solid var(--green-mid); }
+    .leaderboard-table th { font-size: 6px; color: var(--green-mid); padding: 4px 3px; text-align: left; letter-spacing: 1px; }
+    .leaderboard-table td { font-size: 7px; color: var(--green-hi); padding: 5px 3px; border-bottom: 1px solid #001a00; }
+    .leaderboard-table .rank-col  { width: 24px; text-align: center; }
+    .leaderboard-table .score-col { text-align: right; white-space: nowrap; }
+    .leaderboard-table .date-col  { text-align: right; font-size: 6px; color: var(--grey); }
+    .leaderboard-table .rank-1 td { color: var(--yellow); }
+    .leaderboard-table .rank-1 td:first-child { font-size: 9px; }
+    .leaderboard-table .own-entry td { color: var(--white); background: #001800; }
+    @keyframes starBlink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+    .new-entry-star { display: inline-block; animation: starBlink 0.7s ease-in-out infinite; color: var(--yellow); margin-right: 2px; }
+
+    /* ── HELP MODAL ── */
+    .modal-backdrop {
+      position: absolute; inset: 0; z-index: 100;
+      background: rgba(0,0,0,0.92);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-height: 80dvh;
+      background: var(--black); border: 3px solid var(--green-hi);
+      overflow-y: auto; padding: 14px 12px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .modal-title { font-size: 9px; color: var(--green-hi); border-bottom: 2px solid var(--green-mid); padding-bottom: 8px; }
+    .modal-section { display: flex; flex-direction: column; gap: 6px; }
+    .modal-section h3 { font-size: 7px; color: var(--yellow); }
+    .modal-section p, .modal-section li { font-size: 6px; color: var(--green-hi); line-height: 2.2; list-style: none; }
+    .modal-section ul { display: flex; flex-direction: column; gap: 2px; }
+    .modal-close-btn {
+      align-self: center; background: var(--black); color: var(--green-hi);
+      font-family: var(--font); font-size: 8px;
+      border: 2px solid var(--green-mid); padding: 8px 16px; cursor: pointer; margin-top: 4px;
+    }
+    .modal-close-btn:hover { background: var(--green-dark); }
+
+    /* ── MISC ── */
+    .easter-egg { font-size: 6px; color: var(--grey); text-align: center; cursor: pointer; padding: 6px 4px; border-top: 1px solid #111; line-height: 2; }
+    .easter-egg:active { color: var(--green-hi); }
+    .loading-screen { display: flex; align-items: center; justify-content: center; height: 100dvh; background: var(--black); color: var(--green-hi); font-size: 9px; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+    .blink { animation: blink 1s step-end infinite; }
+    .app-container::after {
+      content: ''; pointer-events: none; position: absolute; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+      z-index: 200;
+    }
+    ::-webkit-scrollbar { width: 6px; background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--green-mid); }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-container"></div>
+  <script>
+    // ================================================================
+    // CONFIG
+    // Paste your deployed Google Apps Script URL below.
+    // (Extensions → Apps Script → Deploy → Web App URL)
+    // ================================================================
+    const SCRIPT_URL  = 'https://script.google.com/macros/s/AKfycby4tNu62iLz-ha4IwWbkD0-Err3_Ll1d16GPksaxjKY7KxM4sulVMGS9VQkT7Dh8HSC/exec';
+    const STORAGE_KEY = 'lcpc_v1_state';
+
+    // ================================================================
+    // SOUND ENGINE  (Web Audio API — no files needed)
+    // ================================================================
+    const Sound = (() => {
+      let ctx = null;
+      function getCtx() {
+        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+      function tone(freq, dur, t0, type = 'square', vol = 0.25) {
+        const c = getCtx();
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.connect(g); g.connect(c.destination);
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(vol, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+        osc.start(t0); osc.stop(t0 + dur + 0.01);
+      }
+      return {
+        beep()    { try { const t = getCtx().currentTime; tone(440, 0.12, t, 'square', 0.2); } catch(e){} },
+        beep2()   { try { const t = getCtx().currentTime; tone(440, 0.10, t, 'square', 0.2); tone(440, 0.10, t+0.18, 'square', 0.2); } catch(e){} },
+        puttIn()  { try { const t = getCtx().currentTime; tone(587.33, 0.08, t, 'square', 0.3); tone(783.99, 0.12, t+0.09, 'square', 0.3); } catch(e){} },
+        puttOut() { try { const t = getCtx().currentTime; tone(220, 0.08, t, 'square', 0.3); tone(196, 0.12, t+0.08, 'square', 0.2); } catch(e){} },
+        streak()  { try { const t = getCtx().currentTime; [261.63,329.63,392.00,523.25].forEach((f,i) => tone(f, 0.14, t+i*0.11, 'square', 0.3)); } catch(e){} },
+        fanfare() {
+          try {
+            const t = getCtx().currentTime;
+            const m = [[523.25,0.12],[659.25,0.12],[783.99,0.12],[1046.5,0.35],[783.99,0.10],[1046.5,0.45]];
+            let tt = t; m.forEach(([f,d]) => { tone(f, d, tt, 'square', 0.3); tt += d + 0.01; });
+          } catch(e){}
+        },
+      };
+    })();
+
+    // ================================================================
+    // GAME LOGIC
+    // ================================================================
+    const LINE_DISTANCES = [3, 4.5, 6, 10];
+    const START_SPOTS    = ['Left', 'Center', 'Right'];
+    const PACE_TARGETS   = [1, 3, 5, 8, 10, 12, 14, 16];
+
+    function pickWithoutRepeat(opts, prev) {
+      const avail = prev !== null ? opts.filter(o => o !== prev) : opts;
+      return avail[Math.floor(Math.random() * avail.length)];
+    }
+
+    function generateHoleConfigs() {
+      const configs = [];
+      let lastDist = null, lastSpot = null, lastPace = null;
+      for (let h = 1; h <= 18; h++) {
+        if (h % 2 === 1) {
+          const dist = pickWithoutRepeat(LINE_DISTANCES, lastDist);
+          const spot = pickWithoutRepeat(START_SPOTS, lastSpot);
+          lastDist = dist; lastSpot = spot;
+          configs.push({ hole: h, type: 'line', distance: dist, startSpot: spot });
+        } else {
+          const pt = pickWithoutRepeat(PACE_TARGETS, lastPace);
+          lastPace = pt;
+          configs.push({ hole: h, type: 'pace', paceTarget: pt });
+        }
+      }
+      return configs;
+    }
+
+    function getLineScore(dist) {
+      if (dist === 3)   return 0.5;
+      if (dist === 4.5) return 0.75;
+      if (dist === 6)   return 1.0;
+      if (dist === 10)  return 1.5;
+      return 0;
+    }
+
+    function getPaceScorePerShot(target) {
+      if (target <= 3)   return 0.25;
+      if (target === 5)  return 0.50;
+      if (target <= 10)  return 0.75;
+      if (target === 12) return 1.00;
+      if (target === 14) return 1.25;
+      if (target === 16) return 1.50;
+      return 0;
+    }
+
+    function getStreakBonus(streak) {
+      if (streak === 3) return { bonus: 0.5,  message: "That\u2019s three in a row. Holy cow." };
+      if (streak === 5) return { bonus: 1.0,  message: 'Five straight \u2014 sweet as sugar.' };
+      return null;
+    }
+
+    const COACH_IN  = ['Holy cow.', 'Sweet as sugar.', 'Right on the trolley.', 'Good roll there.',
+                       "Ball\u2019s listening.", 'Commitment accepted.', 'Feather touch.', 'Good pace.'];
+    const COACH_OUT = ["We\u2019ll get that back.", 'That one stayed honest.'];
+
+    function getCoachLine(isIn) {
+      const pool = isIn ? COACH_IN : COACH_OUT;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function getFinalMessage(score) {
+      if (score < 5)  return "We\u2019re building trust out there.";
+      if (score < 10) return "Commitment\u2019s improving. Ball\u2019s listening.";
+      if (score < 15) return "Speed control returning. That\u2019ll play.";
+      return 'Sweet as sugar. Right on the trolley.';
+    }
+
+    function fmtScore(n) { return n.toFixed(2); }
+
+    // ================================================================
+    // STATE
+    // ================================================================
+    let gs          = null;   // game state object
+    let shotResult  = null;   // current result flash data
+    let spriteState = 'idle'; // 'idle' | 'in' | 'out'
+    let bootTimers  = [];
+    let resultTimer = null;
+    let spriteTimer = null;
+
+    function freshState() {
+      return {
+        phase: 'boot', currentHole: 1, score: 0, streak: 0,
+        holeConfigs: generateHoleConfigs(), currentPaceShot: 1, holePaceScore: 0,
+      };
+    }
+
+    function saveState(s) { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch(e){} }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const p = JSON.parse(raw);
+        if (Array.isArray(p.holeConfigs) && p.holeConfigs.length === 18
+            && typeof p.currentHole === 'number' && p.phase !== 'end') return p;
+      } catch(e){}
+      return null;
+    }
+
+    function setState(next) { gs = next; saveState(gs); render(); }
+
+    // ================================================================
+    // SHOT HANDLER
+    // ================================================================
+    function handleShot(isIn) {
+      if (!gs || gs.phase !== 'playing') return;
+      const hole = gs.holeConfigs[gs.currentHole - 1];
+      if (!hole) return;
+
+      const basePoints  = hole.type === 'line'
+        ? (isIn ? getLineScore(hole.distance) : 0)
+        : (isIn ? getPaceScorePerShot(hole.paceTarget) : 0);
+
+      const newStreak   = isIn ? gs.streak + 1 : 0;
+      const streakInfo  = getStreakBonus(newStreak);
+      const bonusPoints = streakInfo ? streakInfo.bonus : 0;
+      const coachLine   = streakInfo ? streakInfo.message : getCoachLine(isIn);
+      const newScore    = gs.score + basePoints + bonusPoints;
+      const newHolePace = hole.type === 'pace' ? gs.holePaceScore + basePoints : 0;
+
+      shotResult = {
+        isIn,
+        points:             basePoints + bonusPoints,
+        coachLine,
+        streakBonus:        streakInfo ? streakInfo.bonus : null,
+        streakBonusMessage: streakInfo ? streakInfo.message : null,
+        holePaceScore:      newHolePace,
+        isPaceShot1:        hole.type === 'pace' && gs.currentPaceShot === 1,
+      };
+
+      if (isIn) Sound.puttIn(); else Sound.puttOut();
+      if (streakInfo) setTimeout(() => Sound.streak(), 300);
+
+      spriteState = isIn ? 'in' : 'out';
+      clearTimeout(spriteTimer);
+      spriteTimer = setTimeout(() => { spriteState = 'idle'; updateSprite(); }, 700);
+
+      gs = { ...gs, phase: 'result', score: newScore, streak: newStreak, holePaceScore: newHolePace };
+      saveState(gs);
+      render();
+
+      clearTimeout(resultTimer);
+      resultTimer = setTimeout(handleResultComplete, 2200);
+    }
+
+    function handleResultComplete() {
+      if (!gs) return;
+      clearTimeout(resultTimer);
+      shotResult = null;
+
+      const hole = gs.holeConfigs[gs.currentHole - 1];
+      if (!hole) return;
+
+      // Pace hole shot 1 → shot 2
+      if (hole.type === 'pace' && gs.currentPaceShot === 1) {
+        setState({ ...gs, phase: 'playing', currentPaceShot: 2 });
+        return;
+      }
+
+      // Advance to next hole or end
+      const next = gs.currentHole + 1;
+      if (next > 18) { setState({ ...gs, phase: 'end' }); return; }
+      setState({ ...gs, phase: 'playing', currentHole: next, currentPaceShot: 1, holePaceScore: 0 });
+    }
+
+    // ================================================================
+    // PUTTING GREEN  (Canvas)
+    // ================================================================
+    const GW = 200, GH = 90;
+
+    function drawGreen(canvas, hole, paceShot) {
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, GW, GH);
+      const ts = 10;
+      for (let y = 4; y < GH - 4; y += ts)
+        for (let x = 4; x < GW - 4; x += ts) {
+          ctx.fillStyle = ((x/ts + y/ts) % 2 === 0) ? '#1a5c1a' : '#1e6620';
+          ctx.fillRect(x, y, ts, ts);
+        }
+      ctx.strokeStyle = '#00aa30'; ctx.lineWidth = 3;
+      ctx.strokeRect(3, 3, GW - 6, GH - 6);
+      if (hole.type === 'line') drawLinePutt(ctx, hole);
+      else                       drawPacePutt(ctx, hole, paceShot);
+    }
+
+    function drawLinePutt(ctx, cfg) {
+      const hX = GW / 2, hY = 18;
+      const bX = cfg.startSpot === 'Left' ? GW*0.22 : cfg.startSpot === 'Right' ? GW*0.78 : GW/2;
+      const bY = GH - 18;
+      ctx.setLineDash([4,4]); ctx.strokeStyle = '#004400'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(bX, bY); ctx.lineTo(hX, hY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#00bb30'; ctx.font = '6px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(cfg.distance + 'ft', GW/2, GH - 4);
+      drawHoleCup(ctx, hX, hY);
+      drawBall(ctx, bX, bY, false);
+    }
+
+    function drawPacePutt(ctx, cfg, paceShot) {
+      const target  = cfg.paceTarget || 8;
+      const targetX = 20 + (target / 16) * (GW - 40);
+      const midY    = GH / 2;
+      const startX  = paceShot === 1 ? 20 : targetX;
+      const endX    = paceShot === 1 ? targetX : 20;
+      ctx.setLineDash([3,3]); ctx.strokeStyle = '#004400'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(startX, midY); ctx.lineTo(endX, midY); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#ffff00'; ctx.fillRect(targetX - 1, 8, 2, GH - 16);
+      ctx.fillStyle = '#aa8800'; ctx.font = '7px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('' + target, targetX, 7);
+      ctx.fillStyle = '#00bb30'; ctx.font = '6px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(paceShot === 1 ? 'SHOT 1 \u2192' : '\u2190 SHOT 2', 8, GH - 5);
+      drawBall(ctx, paceShot === 1 ? startX : targetX, midY, false);
+    }
+
+    function drawHoleCup(ctx, x, y) {
+      ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#00aa30'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI*2); ctx.stroke();
+      ctx.strokeStyle = '#888'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x, y - 20); ctx.stroke();
+      ctx.fillStyle = '#ff3333'; ctx.fillRect(x, y - 20, 8, 6);
+    }
+
+    function drawBall(ctx, x, y, inCup) {
+      if (inCup) {
+        ctx.fillStyle = '#ccc'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.arc(x+1, y+2, 5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(x - 2, y - 2, 2, 2);
+      }
+    }
+
+    // ================================================================
+    // CARVALLO SVG  (pixel-art, 64x96)
+    // ================================================================
+    function carvalloSVG(state) {
+      const anim = state === 'in' ? 'sprite-in' : state === 'out' ? 'sprite-out' : 'sprite-idle';
+      const glow = state === 'in' ? 'sprite-glow-in' : '';
+      return `<div class="sprite-container ${glow}">
+        <svg class="sprite-svg ${anim}" width="64" height="96" viewBox="0 0 32 48" xmlns="http://www.w3.org/2000/svg" style="image-rendering:pixelated">
+          <rect x="10" y="2"  width="12" height="2"  fill="#5c3a1e"/>
+          <rect x="10" y="4"  width="2"  height="2"  fill="#5c3a1e"/>
+          <rect x="20" y="4"  width="2"  height="2"  fill="#5c3a1e"/>
+          <rect x="10" y="4"  width="12" height="10" fill="#f5c87a"/>
+          <rect x="12" y="7"  width="2"  height="2"  fill="#333"/>
+          <rect x="18" y="7"  width="2"  height="2"  fill="#333"/>
+          <rect x="13" y="11" width="2"  height="1"  fill="#b07040"/>
+          <rect x="17" y="11" width="2"  height="1"  fill="#b07040"/>
+          <rect x="15" y="12" width="2"  height="1"  fill="#b07040"/>
+          <rect x="9"  y="7"  width="1"  height="3"  fill="#dba060"/>
+          <rect x="22" y="7"  width="1"  height="3"  fill="#dba060"/>
+          <rect x="14" y="14" width="4"  height="2"  fill="#fff"/>
+          <rect x="8"  y="15" width="16" height="13" fill="#3355aa"/>
+          <rect x="15" y="15" width="2"  height="11" fill="#224488"/>
+          <rect x="5"  y="15" width="3"  height="10" fill="#3355aa"/>
+          <rect x="24" y="15" width="3"  height="10" fill="#3355aa"/>
+          <rect x="5"  y="25" width="3"  height="3"  fill="#f5c87a"/>
+          <rect x="24" y="25" width="3"  height="3"  fill="#f5c87a"/>
+          <rect x="25" y="28" width="2"  height="14" fill="#c8c8c8"/>
+          <rect x="22" y="40" width="8"  height="2"  fill="#a0a0a0"/>
+          <rect x="24" y="42" width="4"  height="1"  fill="#808080"/>
+          <rect x="8"  y="28" width="16" height="12" fill="#2d5a2d"/>
+          <rect x="8"  y="28" width="16" height="2"  fill="#8b6914"/>
+          <rect x="14" y="28" width="4"  height="2"  fill="#c8a020"/>
+          <rect x="8"  y="40" width="6"  height="6"  fill="#2d5a2d"/>
+          <rect x="18" y="40" width="6"  height="6"  fill="#2d5a2d"/>
+          <rect x="6"  y="44" width="9"  height="4"  fill="#f0f0f0"/>
+          <rect x="17" y="44" width="9"  height="4"  fill="#f0f0f0"/>
+          <rect x="6"  y="46" width="9"  height="2"  fill="#d0d0d0"/>
+          <rect x="17" y="46" width="9"  height="2"  fill="#d0d0d0"/>
+        </svg>
+        <div style="width:32px;height:2px;background:rgba(0,180,0,0.25);margin:0 auto;filter:blur(2px)"></div>
+      </div>`;
+    }
+
+    // ================================================================
+    // RENDER
+    // ================================================================
+    const app = document.getElementById('app');
+
+    function render() {
+      if (!gs) {
+        app.innerHTML = '<div class="loading-screen">LOADING<span class="blink">_</span></div>';
+        return;
+      }
+      if (gs.phase === 'boot') {
+        renderBoot();
+      } else if (gs.phase === 'playing' || gs.phase === 'result') {
+        renderPlay();
+        if (gs.phase === 'result' && shotResult) appendResultFlash();
+      } else if (gs.phase === 'end') {
+        renderEnd();
+      }
+    }
+
+    // ── Boot sequence ─────────────────────────────────────────────
+    function renderBoot() {
+      app.innerHTML = `
+        <div class="boot-screen">
+          <div class="boot-lines" id="boot-lines">
+            <span class="boot-line blink" style="opacity:0.6">_</span>
+          </div>
+        </div>`;
+
+      bootTimers.forEach(clearTimeout); bootTimers = [];
+
+      const LINES = [
+        { text: "Welcome to Lee Carvallo\u2019s Putting Challenge.", delay: 300 },
+        { text: 'I am Carvallo.',                                delay: 1600 },
+        { text: 'You have selected\u2026 a putting mat.',        delay: 3000 },
+        { text: '(Beep)',                                         delay: 4200, sound: 'beep',  beep: true },
+        { text: 'Good choice.',                                   delay: 5000 },
+        { text: 'I recommend\u2026 feather touch.',              delay: 6200 },
+        { text: '(Beep beep)',                                    delay: 7500, sound: 'beep2', beep: true },
+        { text: 'Commitment accepted.',                           delay: 8400 },
+        { text: 'Ball is not in the parking lot today.',          delay: 9700 },
+        { text: 'We are rolling putts.',                          delay: 11100 },
+        { text: 'Up \u0026 Through \u2014 18 holes.',            delay: 12400 },
+        { text: "Let\u2019s begin.",                              delay: 13600 },
+      ];
+
+      LINES.forEach(({ text, delay, sound, beep }) => {
+        const id = setTimeout(() => {
+          const container = document.getElementById('boot-lines');
+          if (!container) return;
+          container.querySelector('.blink')?.remove();
+          const p = document.createElement('p');
+          p.className = 'boot-line' + (beep ? ' beep' : '');
+          p.textContent = text;
+          container.appendChild(p);
+          const cursor = document.createElement('span');
+          cursor.className = 'boot-line blink'; cursor.style.opacity = '0.6'; cursor.textContent = '_';
+          container.appendChild(cursor);
+          if (sound === 'beep')  Sound.beep();
+          if (sound === 'beep2') Sound.beep2();
+        }, delay);
+        bootTimers.push(id);
+      });
+
+      bootTimers.push(setTimeout(() => setState({ ...gs, phase: 'playing' }), 15000));
+    }
+
+    // ── Gameplay screen ───────────────────────────────────────────
+    function renderPlay() {
+      const hole     = gs.holeConfigs[gs.currentHole - 1];
+      const isLine   = hole.type === 'line';
+      const disabled = gs.phase === 'result';
+
+      let holeInfoHTML = '';
+      if (isLine) {
+        holeInfoHTML = `
+          <div class="info-row">
+            <span class="info-label">DISTANCE</span>
+            <span class="info-value highlight">${hole.distance} FT</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">START</span>
+            <span class="info-value">${hole.startSpot.toUpperCase()}</span>
+          </div>`;
+      } else {
+        holeInfoHTML = `
+          <div class="info-row">
+            <span class="info-label">PACE TARGET</span>
+            <span class="info-value highlight">${hole.paceTarget}</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">SHOT</span>
+            <span class="info-value">
+              ${gs.currentPaceShot} OF 2 &mdash;
+              ${gs.currentPaceShot === 1 ? 'PUTT TO THE ' + hole.paceTarget : 'PUTT BACK'}
+            </span>
+          </div>
+          ${gs.currentPaceShot === 2 && gs.holePaceScore > 0
+            ? `<div class="info-row"><span class="info-label">HOLE SO FAR</span><span class="info-value" style="color:var(--gold)">+ ${fmtScore(gs.holePaceScore)}</span></div>`
+            : ''}`;
+      }
+
+      app.innerHTML = `
+        <header class="top-bar">
+          <div class="game-title">LEE CARVALLO'S PUTTING CHALLENGE</div>
+          <div class="top-bar-row">
+            <span class="hole-badge">HOLE ${gs.currentHole} / 18</span>
+            <span class="type-badge ${isLine ? 'line' : 'pace'}">${isLine ? 'LINE' : 'PACE'}</span>
+            <span class="score-display">
+              <span class="score-number">${fmtScore(gs.score)}</span>
+              <span style="color:var(--green-mid)"> PTS</span>
+            </span>
+          </div>
+          <button class="help-btn" id="help-btn">?</button>
+        </header>
+
+        <main class="middle-section">
+          <div class="hole-info-panel">${holeInfoHTML}</div>
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;width:100%;gap:8px">
+            <div class="sprite-area" id="sprite-area">
+              ${carvalloSVG(spriteState)}
+              <div class="sprite-name">CARVALLO</div>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div class="green-canvas-wrap">
+                <canvas id="green-canvas" width="${GW}" height="${GH}"
+                  class="putting-green-canvas" style="width:${GW}px;height:${GH}px"></canvas>
+              </div>
+            </div>
+          </div>
+          ${gs.streak >= 2
+            ? `<div class="streak-bar">STREAK: ${gs.streak} ${'&#9733;'.repeat(Math.min(gs.streak, 5))}</div>`
+            : ''}
+        </main>
+
+        <footer class="buttons-section">
+          <button class="shot-btn btn-in"  id="btn-in"  ${disabled ? 'disabled' : ''}>
+            <span class="btn-label">IN &#10003;</span>
+            <span class="btn-hint">[ I ]</span>
+          </button>
+          <button class="shot-btn btn-out" id="btn-out" ${disabled ? 'disabled' : ''}>
+            <span class="btn-label">OUT &#10007;</span>
+            <span class="btn-hint">[ O ]</span>
+          </button>
+        </footer>`;
+
+      requestAnimationFrame(() => {
+        const canvas = document.getElementById('green-canvas');
+        if (canvas) drawGreen(canvas, hole, gs.currentPaceShot);
+      });
+
+      document.getElementById('btn-in')?.addEventListener('click',  () => handleShot(true));
+      document.getElementById('btn-out')?.addEventListener('click', () => handleShot(false));
+      document.getElementById('help-btn')?.addEventListener('click', showHelp);
+    }
+
+    function updateSprite() {
+      const area = document.getElementById('sprite-area');
+      if (!area) return;
+      area.innerHTML = carvalloSVG(spriteState) + '<div class="sprite-name">CARVALLO</div>';
+    }
+
+    // ── Result flash overlay ──────────────────────────────────────
+    function appendResultFlash() {
+      const r = shotResult;
+      if (!r) return;
+      const ptClass = r.points === 0 ? 'result-points result-zero'
+                    : r.isIn         ? 'result-points result-in'
+                    :                  'result-points result-out';
+      const ptText  = r.points === 0 ? '0' : '+ ' + r.points.toFixed(2);
+
+      const el = document.createElement('div');
+      el.className = `result-overlay ${r.isIn ? 'result-in' : 'result-out'}`;
+      el.innerHTML = `
+        <div class="${ptClass}">${ptText}</div>
+        <div class="result-coach">&ldquo;${r.coachLine}&rdquo;</div>
+        ${r.streakBonus
+          ? `<div class="result-streak-bonus">BONUS + ${r.streakBonus.toFixed(2)}<br>${r.streakBonusMessage}</div>`
+          : ''}
+        ${r.isPaceShot1 && r.holePaceScore != null
+          ? `<div class="result-hole-total">HOLE SO FAR: ${r.holePaceScore.toFixed(2)} pts</div>`
+          : ''}
+        <div style="font-size:6px;color:var(--grey);margin-top:8px">TAP TO CONTINUE</div>`;
+      el.addEventListener('click', () => { clearTimeout(resultTimer); handleResultComplete(); });
+      app.appendChild(el);
+    }
+
+    // ── End screen ────────────────────────────────────────────────
+    function renderEnd() {
+      Sound.fanfare();
+      const msg = getFinalMessage(gs.score);
+
+      app.innerHTML = `
+        <div class="end-screen">
+          <div class="end-title">ROUND COMPLETE</div>
+
+          <div class="final-score-box">
+            <div class="final-score-label">FINAL SCORE</div>
+            <div class="final-score-number">${fmtScore(gs.score)}</div>
+            <div class="final-score-unit">PTS &mdash; UP &amp; THROUGH 18</div>
+          </div>
+
+          <div class="final-message">&ldquo;${msg}&rdquo;</div>
+
+          <div id="name-section">
+            <div class="name-entry-section">
+              <div class="name-entry-label">ENTER YOUR NAME (12 CHARS MAX)</div>
+              <div class="name-input-wrap">
+                <input class="name-input" id="name-input" type="text" maxlength="12"
+                  placeholder="YOUR NAME" autocomplete="off" spellcheck="false" />
+                <button class="submit-btn" id="submit-btn">POST</button>
+              </div>
+              <div id="submit-error" style="font-size:7px;color:var(--red-dark);text-align:center;min-height:12px"></div>
+              <button class="new-game-btn" id="skip-btn" style="margin-top:2px">SKIP &mdash; PLAY AGAIN</button>
+            </div>
+          </div>
+
+          <div id="leaderboard-section" class="leaderboard-wrap">
+            <div class="leaderboard-title">HIGH SCORES</div>
+            <div style="font-size:7px;color:var(--green-mid);text-align:center;padding:12px">
+              LOADING<span class="blink">_</span>
+            </div>
+          </div>
+
+          <button class="new-game-btn" id="play-again-btn">&#9654; PLAY AGAIN</button>
+          <div class="easter-egg" id="easter-egg">&ldquo;Ball is in... parking lot.&rdquo;</div>
+        </div>`;
+
+      const nameInput = document.getElementById('name-input');
+      nameInput.addEventListener('input',   () => { nameInput.value = nameInput.value.toUpperCase(); });
+      nameInput.addEventListener('keydown', e  => { if (e.key === 'Enter') submitScore(); });
+      document.getElementById('submit-btn').addEventListener('click', submitScore);
+      document.getElementById('skip-btn').addEventListener('click', startNewGame);
+      document.getElementById('play-again-btn').addEventListener('click', startNewGame);
+      document.getElementById('easter-egg').addEventListener('click', () => {
+        Sound.beep(); setTimeout(() => Sound.beep(), 180);
+      });
+
+      loadLeaderboard(null, null);
+    }
+
+    // ── Leaderboard ───────────────────────────────────────────────
+    async function loadLeaderboard(ownScore, ownName) {
+      const section = document.getElementById('leaderboard-section');
+      if (!section) return;
+
+      if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE') {
+        section.innerHTML = `
+          <div class="leaderboard-title">HIGH SCORES</div>
+          <div style="font-size:7px;color:var(--grey);text-align:center;padding:12px">
+            PASTE SCRIPT_URL TO ENABLE.
+          </div>`;
+        return;
+      }
+
+      try {
+        const res  = await fetch(SCRIPT_URL);
+        if (!res.ok) throw new Error('fetch failed');
+        const data = await res.json();
+        renderLeaderboardTable(section, data, ownScore, ownName);
+      } catch(e) {
+        section.innerHTML = `
+          <div class="leaderboard-title">HIGH SCORES</div>
+          <div style="font-size:7px;color:var(--grey);text-align:center;padding:12px">NO CONNECTION.</div>`;
+      }
+    }
+
+    function renderLeaderboardTable(section, entries, ownScore, ownName) {
+      if (!entries || entries.length === 0) {
+        section.innerHTML = `
+          <div class="leaderboard-title">HIGH SCORES</div>
+          <div style="font-size:7px;color:var(--grey);text-align:center;padding:12px">NO ENTRIES YET.</div>`;
+        return;
+      }
+      const fmtDate = iso => {
+        if (!iso) return '&mdash;';
+        const d = new Date(iso);
+        return String(d.getMonth()+1).padStart(2,'0') + '/'
+             + String(d.getDate()).padStart(2,'0')     + '/'
+             + String(d.getFullYear()).slice(2);
+      };
+      const rows = entries.slice(0, 10).map((e, i) => {
+        const rank  = i + 1;
+        const isOwn = ownName && e.player_name === ownName && Math.abs((e.score||0) - (ownScore||0)) < 0.01;
+        const cls   = rank === 1 ? 'rank-1' : isOwn ? 'own-entry' : '';
+        return `<tr class="${cls}">
+          <td class="rank-col">${rank === 1 ? '&#9733;' : rank}</td>
+          <td class="name-col">${isOwn ? '<span class="new-entry-star">&#9733;</span>' : ''}${e.player_name}</td>
+          <td class="score-col">${(e.score||0).toFixed(2)}</td>
+          <td class="date-col">${fmtDate(e.created_at)}</td>
+        </tr>`;
+      }).join('');
+      section.innerHTML = `
+        <div class="leaderboard-title">&#9733; HIGH SCORES &#9733;</div>
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th class="rank-col">#</th>
+              <th class="name-col">NAME</th>
+              <th class="score-col">SCORE</th>
+              <th class="date-col">DATE</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    async function submitScore() {
+      const input   = document.getElementById('name-input');
+      const btn     = document.getElementById('submit-btn');
+      const errEl   = document.getElementById('submit-error');
+      const trimmed = (input?.value || '').trim().toUpperCase().slice(0, 12);
+      if (!trimmed) return;
+
+      btn.disabled = true; btn.textContent = '...';
+      if (errEl) errEl.textContent = '';
+
+      try {
+        // no-cors: Apps Script POST redirects, so we fire-and-forget
+        await fetch(SCRIPT_URL, {
+          method:  'POST',
+          mode:    'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ player_name: trimmed, score: gs.score, holes_completed: 18 }),
+        });
+        const nameSection = document.getElementById('name-section');
+        if (nameSection) {
+          nameSection.innerHTML = `
+            <div style="text-align:center;font-size:8px;color:var(--green-hi);line-height:2">
+              SCORE POSTED. GOOD PUTTING, ${trimmed}.
+            </div>`;
+        }
+        // Reload leaderboard to show new entry
+        setTimeout(() => loadLeaderboard(gs.score, trimmed), 800);
+      } catch(e) {
+        if (errEl) errEl.textContent = 'ERROR \u2014 TRY AGAIN.';
+        btn.disabled = false; btn.textContent = 'POST';
+      }
+    }
+
+    // ── Help modal ────────────────────────────────────────────────
+    function showHelp() {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'modal-backdrop';
+      backdrop.innerHTML = `
+        <div class="modal-box" id="modal-box">
+          <div class="modal-title">UP &amp; THROUGH &mdash; 18</div>
+          <div class="modal-section">
+            <h3>HOW TO PLAY</h3>
+            <p>Tap IN or OUT after each putt.<br>&ldquo;I&rdquo; key = IN &nbsp; &ldquo;O&rdquo; key = OUT.<br>Swipe up = IN, swipe down = OUT.</p>
+          </div>
+          <div class="modal-section">
+            <h3>LINE PUTTS (odd holes)</h3>
+            <ul>
+              <li>3ft &mdash; IN = +0.50 pts</li>
+              <li>4.5ft &mdash; IN = +0.75 pts</li>
+              <li>6ft &mdash; IN = +1.00 pts</li>
+              <li>10ft &mdash; IN = +1.50 pts</li>
+            </ul>
+          </div>
+          <div class="modal-section">
+            <h3>PACE PUTTS (even holes)</h3>
+            <p>Two shots: putt to target, then back.<br>Each shot scored independently.</p>
+            <ul>
+              <li>Target 1&ndash;3 &mdash; 0.25 per shot</li>
+              <li>Target 5 &mdash; 0.50 per shot</li>
+              <li>Target 8&ndash;10 &mdash; 0.75 per shot</li>
+              <li>Target 12 &mdash; 1.00 per shot</li>
+              <li>Target 14 &mdash; 1.25 per shot</li>
+              <li>Target 16 &mdash; 1.50 per shot</li>
+            </ul>
+          </div>
+          <div class="modal-section">
+            <h3>STREAKS</h3>
+            <ul>
+              <li>3 in a row: +0.50 bonus</li>
+              <li>5 in a row: +1.00 bonus</li>
+              <li>Any OUT resets the streak.</li>
+            </ul>
+          </div>
+          <div class="modal-section">
+            <h3>CONTROLS</h3>
+            <ul>
+              <li>TAP &mdash; IN / OUT buttons</li>
+              <li>SWIPE &mdash; up = IN, down = OUT</li>
+              <li>KEYS &mdash; I = IN, O = OUT</li>
+              <li>Progress auto-saved mid-round.</li>
+            </ul>
+          </div>
+          <button class="modal-close-btn" id="modal-close">CLOSE</button>
+          <div class="easter-egg" id="modal-egg">&ldquo;Ball is in... parking lot.&rdquo;</div>
+        </div>`;
+      backdrop.addEventListener('click', e => { if (e.target === backdrop) closeHelp(); });
+      document.getElementById('modal-box')?.addEventListener('click', e => e.stopPropagation());
+      app.appendChild(backdrop);
+      document.getElementById('modal-close')?.addEventListener('click', closeHelp);
+      document.getElementById('modal-egg')?.addEventListener('click', () => {
+        Sound.beep(); setTimeout(() => Sound.beep(), 180); setTimeout(() => Sound.beep(), 360);
+      });
+    }
+
+    function closeHelp() { document.querySelector('.modal-backdrop')?.remove(); }
+
+    // ── New game ──────────────────────────────────────────────────
+    function startNewGame() {
+      bootTimers.forEach(clearTimeout); bootTimers = [];
+      clearTimeout(resultTimer);
+      clearTimeout(spriteTimer);
+      shotResult  = null;
+      spriteState = 'idle';
+      setState(freshState());
+    }
+
+    // ================================================================
+    // KEYBOARD + SWIPE
+    // ================================================================
+    window.addEventListener('keydown', e => {
+      if (e.key === 'i' || e.key === 'I') handleShot(true);
+      if (e.key === 'o' || e.key === 'O') handleShot(false);
+    });
+
+    let touchStartY = 0, touchStartMs = 0;
+    app.addEventListener('touchstart', e => {
+      touchStartY  = e.touches[0].clientY;
+      touchStartMs = Date.now();
+    }, { passive: true });
+    app.addEventListener('touchend', e => {
+      const dy = touchStartY - e.changedTouches[0].clientY;
+      const dt = Date.now() - touchStartMs;
+      if (Math.abs(dy) > 50 && dt < 400) handleShot(dy > 0);
+    }, { passive: true });
+
+    // ================================================================
+    // INIT
+    // ================================================================
+    gs = loadState() || freshState();
+    saveState(gs);
+    render();
+  </script>
+</body>
+</html>
